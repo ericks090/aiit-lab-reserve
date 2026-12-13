@@ -193,7 +193,7 @@ class CalendarController extends Controller
             $user = auth()->user();
 
             if (! $user->hasFaceRegistered()) {
-                return back()->with('error', 'Anda belum mendaftarkan data wajah. Silakan daftarkan wajah terlebih dahulu di menu Profil.');
+                return back()->with('error', 'Akun Anda belum memiliki data wajah terdaftar. Silakan hubungi admin lab atau daftar akun baru melalui halaman registrasi.');
             }
 
             // Check if recent session verification succeeded (within 10 minutes)

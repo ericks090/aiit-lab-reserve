@@ -590,12 +590,6 @@
                                     <span style="font-size:9.5px; font-weight:800; background:#10b981; color:#fff; padding:1px 5px; border-radius:4px; text-transform:uppercase;">Auto-Approved</span>
                                 </div>
                                 <div style="font-size:11px; color:rgba(10,26,71,0.55); margin-top:1px;">Pindai wajah via webcam untuk persetujuan otomatis seketika.</div>
-
-                                <template x-if="!userHasFaceRegistered">
-                                    <div style="margin-top:6px; font-size:11px; color:#d97706; background:#fffbeb; padding:5px 8px; border-radius:6px; border:1px solid #fde68a;">
-                                        ⚠️ Anda belum mendaftarkan sampel wajah. <a href="{{ route('profile.face-registration') }}" target="_blank" style="font-weight:700; text-decoration:underline; color:#b45309;">Daftarkan Wajah</a>
-                                    </div>
-                                </template>
                             </div>
                         </label>
                     </div>
@@ -1283,7 +1277,7 @@ function weekCal() {
             if (!this.canConfirm) return;
             if (this.reservationMode === 'instant_face' && !this.isFaceVerified) {
                 if (!this.userHasFaceRegistered) {
-                    alert('Anda belum mendaftarkan sampel wajah. Silakan daftarkan wajah terlebih dahulu melalui menu Pendaftaran Wajah.');
+                    alert('Akun Anda belum memiliki data wajah terdaftar. Silakan hubungi admin lab atau daftar akun baru melalui halaman registrasi.');
                     return;
                 }
                 this.openFaceModal();

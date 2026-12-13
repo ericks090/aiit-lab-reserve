@@ -27,19 +27,24 @@ class UserFactory extends Factory
         return [
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'role' => 'lecturer',
+            'is_active' => true,
             'remember_token' => Str::random(10),
         ];
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
+     * Attach a deterministic 128-d face descriptor sample for biometric auth tests.
      */
-    public function unverified(): static
+    public function withFace(float $seed = 0.25): static
     {
+        $vector = array_fill(0, 128, $seed);
+
         return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+            'face_embedding' => $vector,
+            'face_descriptor' => $vector,
+            'face_registered_at' => now(),
         ]);
     }
 }

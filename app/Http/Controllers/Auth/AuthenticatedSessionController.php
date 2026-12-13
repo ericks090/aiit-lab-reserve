@@ -103,7 +103,7 @@ class AuthenticatedSessionController extends Controller
         $users = User::where('study_program_id', $programId)
             ->where('is_active', true)
             ->where('role', '!=', 'admin')
-            ->orderByRaw("FIELD(role, 'lecturer', 'team')")
+            ->orderByRaw("CASE WHEN role = 'lecturer' THEN 0 WHEN role = 'team' THEN 1 ELSE 2 END")
             ->orderBy('name')
             ->get(['id', 'name', 'role', 'face_embedding']);
 
@@ -171,7 +171,7 @@ class AuthenticatedSessionController extends Controller
                 'success'  => false,
                 'verified' => false,
                 'has_face' => false,
-                'message'  => 'Akun ' . $user->name . ' belum memiliki data sampel wajah. Silakan daftarkan wajah Anda terlebih dahulu.',
+                'message'  => 'Akun ' . $user->name . ' belum memiliki data wajah terdaftar sehingga tidak dapat masuk. Silakan hubungi admin lab atau daftar akun baru melalui halaman registrasi.',
             ], 422);
         }
 
@@ -223,90 +223,6 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * AJAX endpoint: First-time face enrollment for legacy accounts during login.
-     */
-    public function enrollFace(Request $request): JsonResponse
-    {
-        $request->validate([
-            'user_id'     => ['required', 'integer', 'exists:users,id'],
-            'embedding'   => ['required', 'array'],
-            'embedding.*' => ['numeric'],
-        ], [
-            'user_id.required'   => 'Pilih akun pengguna terlebih dahulu.',
-            'embedding.required' => 'Perekaman sampel wajah wajib dilakukan.',
-        ]);
-
-        $programId = $request->session()->get('login.study_program_id');
-        if (! $programId) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Sesi login telah kedaluwarsa. Silakan ulangi langkah pertama.',
-            ], 419);
-        }
-
-        $user = User::where('id', $request->input('user_id'))
-            ->where('study_program_id', $programId)
-            ->where('is_active', true)
-            ->first();
-
-        if (! $user) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Pengguna tidak valid atau tidak terdaftar pada program studi ini.',
-            ], 404);
-        }
-
-        if (! $request->boolean('liveness_passed')) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Verifikasi keaktifan (kedipan mata) wajib dilakukan sebelum pendaftaran wajah.',
-            ], 422);
-        }
-
-        $embedding = $request->input('embedding');
-        if (count($embedding) < 64) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Data vektor wajah tidak lengkap (minimal 64 dimensi). Pastikan wajah terlihat jelas di kamera.',
-            ], 422);
-        }
-
-        // Store face descriptor & face embedding
-        $this->faceService->registerFace($user, $embedding);
-
-        if ($request->filled('photo_data')) {
-            $this->faceService->saveProfilePhoto($user, $request->input('photo_data'));
-        }
-
-        $user->forceFill([
-            'last_login_at' => now(),
-        ])->save();
-
-        Auth::login($user, $request->boolean('remember'));
-
-        AuditLogService::record('user.face_enrolled_at_login', $user, [], [
-            'action'         => 'Pendaftaran wajah perdana akun lama saat proses login',
-            'user_id'        => $user->id,
-            'name'           => $user->name,
-            'face_dimension' => count($embedding),
-        ]);
-
-        $request->session()->regenerate();
-        $request->session()->forget([
-            'login.study_program_id',
-            'login.email_attempted',
-            'login.face_verified_user_id',
-            'login.face_verified_at',
-        ]);
-
-        return response()->json([
-            'success'  => true,
-            'message'  => 'Wajah berhasil didaftarkan! Mengarahkan ke Dashboard...',
-            'redirect' => $this->redirectPathByRole($user->role),
-        ]);
-    }
-
-    /**
      * Step 2 POST: Authenticate the selected user with mandatory face verification.
      */
     public function authenticate(LoginAuthenticateRequest $request): RedirectResponse
@@ -331,6 +247,17 @@ class AuthenticatedSessionController extends Controller
             ]);
         }
 
+        if (! $user->hasFaceRegistered()) {
+            AuditLogService::record('auth.face_missing', $user, [], [
+                'action'  => 'Login ditolak: Akun belum memiliki sampel wajah terdaftar',
+                'user_id' => $user->id,
+            ]);
+
+            throw ValidationException::withMessages([
+                'face_verification' => 'Akun ' . $user->name . ' belum memiliki data wajah terdaftar sehingga tidak dapat masuk. Silakan hubungi admin lab atau daftar akun baru melalui halaman registrasi.',
+            ]);
+        }
+
         $sessionValid = ($request->session()->get('login.face_verified_user_id') === $user->id)
             && ((now()->timestamp - $request->session()->get('login.face_verified_at', 0)) <= 300);
 
@@ -341,35 +268,11 @@ class AuthenticatedSessionController extends Controller
             $embeddingPayload = null;
         }
 
-        // Check legacy account without face descriptor
-        if (! $user->hasFaceRegistered()) {
-            if ($embeddingPayload) {
-                $embeddingArray = is_string($embeddingPayload) ? json_decode($embeddingPayload, true) : $embeddingPayload;
-                if (is_array($embeddingArray) && count($embeddingArray) >= 64) {
-                    $this->faceService->registerFace($user, $embeddingArray);
-                    if ($request->filled('photo_data')) {
-                        $this->faceService->saveProfilePhoto($user, $request->input('photo_data'));
-                    }
-                    AuditLogService::record('user.face_enrolled_at_login', $user, [], [
-                        'action'  => 'Pendaftaran wajah perdana akun lama saat form submit login',
-                        'user_id' => $user->id,
-                    ]);
-                    $payloadValid = true;
-                }
-            }
-
-            if (! $payloadValid) {
-                return redirect()->route('login.face-setup', ['user_id' => $user->id])
-                    ->with('warning', 'Akun ' . $user->name . ' belum memiliki data sampel wajah. Silakan pindai wajah Anda sekarang untuk mengaktifkan login biometrik.');
-            }
-        } else {
-            // Existing account with face registered -> verify
-            if ($embeddingPayload) {
-                $embeddingArray = is_string($embeddingPayload) ? json_decode($embeddingPayload, true) : $embeddingPayload;
-                if (is_array($embeddingArray) && count($embeddingArray) >= 64) {
-                    $verResult = $this->faceService->verifyFace($user, $embeddingArray);
-                    $payloadValid = $verResult['verified'] ?? false;
-                }
+        if ($embeddingPayload) {
+            $embeddingArray = is_string($embeddingPayload) ? json_decode($embeddingPayload, true) : $embeddingPayload;
+            if (is_array($embeddingArray) && count($embeddingArray) >= 64) {
+                $verResult = $this->faceService->verifyFace($user, $embeddingArray);
+                $payloadValid = $verResult['verified'] ?? false;
             }
         }
 
@@ -403,92 +306,6 @@ class AuthenticatedSessionController extends Controller
         ]);
 
         return redirect()->intended($this->redirectPathByRole($user->role));
-    }
-
-    /**
-     * Display face registration setup for legacy accounts that don't have face registered.
-     */
-    public function showFaceSetup(Request $request): View|RedirectResponse
-    {
-        $programId = $request->session()->get('login.study_program_id');
-        if (! $programId) {
-            return redirect()->route('login');
-        }
-
-        $program = StudyProgram::find($programId);
-        if (! $program) {
-            return redirect()->route('login');
-        }
-
-        $users = User::where('study_program_id', $programId)
-            ->where('is_active', true)
-            ->where('role', '!=', 'admin')
-            ->orderBy('name')
-            ->get();
-
-        $selectedUserId = $request->input('user_id');
-
-        return view('auth.face-setup', compact('program', 'users', 'selectedUserId'));
-    }
-
-    /**
-     * Store face registration for a legacy account and authenticate the user.
-     */
-    public function storeFaceSetup(Request $request): RedirectResponse
-    {
-        $programId = $request->session()->get('login.study_program_id');
-        if (! $programId) {
-            return redirect()->route('login');
-        }
-
-        $request->validate([
-            'user_id'        => ['required', 'integer', 'exists:users,id'],
-            'face_embedding' => ['required'],
-        ], [
-            'user_id.required'        => 'Pilih akun Anda terlebih dahulu.',
-            'face_embedding.required' => 'Perekaman wajah wajib dilakukan sebelum masuk.',
-        ]);
-
-        $user = User::where('id', $request->input('user_id'))
-            ->where('study_program_id', $programId)
-            ->where('is_active', true)
-            ->firstOrFail();
-
-        if (! $request->boolean('liveness_passed')) {
-            throw ValidationException::withMessages([
-                'face_embedding' => 'Verifikasi keaktifan (kedipan mata) wajib dilakukan sebelum pendaftaran wajah.',
-            ]);
-        }
-
-        $rawEmbedding = $request->input('face_embedding');
-        $embedding = is_string($rawEmbedding) ? json_decode($rawEmbedding, true) : $rawEmbedding;
-
-        if (! is_array($embedding) || count($embedding) < 64) {
-            throw ValidationException::withMessages([
-                'face_embedding' => 'Data vektor wajah tidak valid atau kurang lengkap. Pastikan wajah terlihat jelas di kamera.',
-            ]);
-        }
-
-        $this->faceService->registerFace($user, $embedding);
-
-        if ($request->filled('photo_data')) {
-            $this->faceService->saveProfilePhoto($user, $request->input('photo_data'));
-        }
-
-        $user->forceFill(['face_registered_at' => now(), 'last_login_at' => now()])->save();
-
-        AuditLogService::record('user.face_registered_legacy', $user, [], [
-            'action'  => 'Pendaftaran wajah akun lama saat alur login',
-            'user_id' => $user->id,
-        ]);
-
-        Auth::login($user);
-
-        $request->session()->regenerate();
-        $request->session()->forget(['login.study_program_id', 'login.email_attempted']);
-
-        return redirect()->intended($this->redirectPathByRole($user->role))
-            ->with('success', 'Wajah berhasil didaftarkan! Selamat datang di sistem, ' . $user->name . '.');
     }
 
     /**

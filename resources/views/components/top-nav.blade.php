@@ -82,14 +82,6 @@
                      x-transition:enter-start="opacity-0 translate-y-1"
                      x-transition:enter-end="opacity-100 translate-y-0"
                      class="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-card border border-rule py-1 z-50">
-                    <a href="{{ route('profile.face-registration') }}"
-                       class="flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-ink-900 hover:bg-ink-50 transition-colors">
-                        <svg class="w-4 h-4 text-ink-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 9h.01M9 9h.01M10 13a2 2 0 004 0M12 21a9 9 0 100-18 9 9 0 000 18z"/>
-                        </svg>
-                        <span>Pendaftaran Wajah</span>
-                    </a>
-                    <div class="border-t border-rule my-1"></div>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="w-full text-left px-4 py-2 text-sm text-ink-700 hover:bg-ink-50">Keluar</button>

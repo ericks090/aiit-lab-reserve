@@ -48,12 +48,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/api/computers/available', [AvailabilityController::class, 'availableComputers'])->name('api.availability.computers');
 
     // Face Recognition endpoints
-    Route::get ('/profile/face-registration', [FaceRecognitionController::class, 'showRegistration'])->name('profile.face-registration');
-    Route::get ('/profile/face',              [FaceRecognitionController::class, 'showRegistration'])->name('profile.face');
-    Route::post('/profile/face-register',     [FaceRecognitionController::class, 'registerFace'])->name('profile.face-register');
-    Route::post('/profile/face-registration', [FaceRecognitionController::class, 'registerFace'])->name('profile.face-registration.store');
     Route::post('/booking/verify-face',       [FaceRecognitionController::class, 'verifyFace'])->name('booking.verify-face');
-Route::get ('/avatar/{user}',             [FaceRecognitionController::class, 'avatar'])->name('profile.avatar');
+    Route::get ('/avatar/{user}',             [FaceRecognitionController::class, 'avatar'])->name('profile.avatar');
 
     // Admin-only routes
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {

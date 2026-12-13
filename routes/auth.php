@@ -22,16 +22,8 @@ Route::middleware('guest')->group(function () {
         ->name('login.select');
     Route::post('login/verify-face', [AuthenticatedSessionController::class, 'verifyFace'])
         ->name('login.verify-face');
-    Route::post('login/enroll-face', [AuthenticatedSessionController::class, 'enrollFace'])
-        ->name('login.enroll-face');
     Route::post('login/authenticate', [AuthenticatedSessionController::class, 'authenticate'])
         ->name('login.authenticate');
-
-    // Face registration setup for legacy accounts without face embedding
-    Route::get('login/face-setup', [AuthenticatedSessionController::class, 'showFaceSetup'])
-        ->name('login.face-setup');
-    Route::post('login/face-setup', [AuthenticatedSessionController::class, 'storeFaceSetup'])
-        ->name('login.face-setup.store');
 
     // Admin login — direct email + password
     Route::get('admin/login', fn() => view('auth.admin-login'))

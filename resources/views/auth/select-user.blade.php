@@ -55,19 +55,14 @@
 
             {{-- Notice if selected user has NO face registered yet --}}
             <div x-show="selectedUserId && !selectedUserHasFace" x-cloak
-                 class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2.5 transition-all">
-                <div class="font-bold flex items-center gap-1.5 text-amber-800">
-                    <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                    <span>Pendaftaran Wajah Pertama Kali Diperlukan</span>
+                 class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs space-y-1.5 transition-all">
+                <div class="font-bold flex items-center gap-1.5 text-red-800">
+                    <svg class="w-4 h-4 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    <span>Data Wajah Tidak Ditemukan</span>
                 </div>
-                <p class="text-amber-700/90 leading-relaxed text-[11.5px]">
-                    Akun ini belum memiliki data sampel wajah biometrik terdaftar. Klik tombol di bawah untuk memindai wajah Anda sekarang dan langsung masuk ke sistem.
+                <p class="text-red-700/90 leading-relaxed text-[11.5px]">
+                    Akun ini belum memiliki data wajah terdaftar sehingga tidak dapat masuk. Silakan hubungi admin lab atau daftar akun baru melalui halaman registrasi.
                 </p>
-                <button type="button" @click="openModal('enroll')"
-                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition-colors cursor-pointer text-xs shadow-sm">
-                    <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                    <span>Pindai Wajah Sekarang & Masuk</span>
-                </button>
             </div>
 
             {{-- Submit button when face exists --}}
@@ -90,7 +85,7 @@
             </a>
         </form>
 
-        {{-- ── Face Verification / Enrollment Modal (Teleported to Body) ── --}}
+        {{-- ── Face Verification Modal (Teleported to Body) ── --}}
         <template x-teleport="body">
             <div x-show="showFaceModal"
                  x-cloak
@@ -120,31 +115,23 @@
                         {{-- Header --}}
                         <div class="flex items-center justify-between pb-3.5 border-b border-rule text-left">
                             <div>
-                                <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider mb-1"
-                                     :class="modalMode === 'enroll' ? 'bg-amber-500/20 text-amber-950 border border-amber-500/30' : 'bg-mark-500/20 text-ink-900 border border-mark-500/30'">
-                                    <span class="w-1.5 h-1.5 rounded-full" :class="isCameraLoading ? 'bg-amber-500 animate-ping' : (modalMode === 'enroll' ? 'bg-amber-600 animate-pulse' : 'bg-emerald-500 animate-pulse')"></span>
-                                    <span x-text="modalMode === 'enroll' ? 'Pendaftaran Biometrik Perdana' : 'Autentikasi Biometrik'"></span>
+                                <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider mb-1 bg-mark-500/20 text-ink-900 border border-mark-500/30">
+                                    <span class="w-1.5 h-1.5 rounded-full" :class="isCameraLoading ? 'bg-amber-500 animate-ping' : 'bg-emerald-500 animate-pulse'"></span>
+                                    <span>Autentikasi Biometrik</span>
                                 </div>
-                                <h3 class="text-base font-bold text-ink-900" x-text="modalMode === 'enroll' ? 'Pendaftaran Wajah Pertama Kali' : 'Verifikasi Wajah Pengguna'"></h3>
+                                <h3 class="text-base font-bold text-ink-900">Verifikasi Wajah Pengguna</h3>
                             </div>
                             <button type="button" @click="closeModal()" class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 border border-slate-300 transition-colors cursor-pointer" title="Tutup">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                             </button>
                         </div>
 
-                        {{-- Selected User Info Bar & Instructions --}}
+                        {{-- Selected User Info Bar --}}
                         <div class="mt-3 py-2 px-3 rounded-lg bg-ink-50 border border-rule text-xs text-ink-700/80 text-left">
                             <div class="flex items-center justify-between">
                                 <span class="font-semibold text-ink-900 truncate" x-text="selectedUserName"></span>
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded"
-                                      :class="modalMode === 'enroll' ? 'text-amber-800 bg-amber-100 border border-amber-200' : 'text-mark-700 bg-mark-100 border border-mark-200'"
-                                      x-text="modalMode === 'enroll' ? 'Pendaftaran Perdana' : 'Login Otentik'"></span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded text-mark-700 bg-mark-100 border border-mark-200">Login Otentik</span>
                             </div>
-                            <template x-if="modalMode === 'enroll'">
-                                <p class="text-[11px] text-amber-800 font-medium mt-1.5 leading-snug">
-                                    Akun Anda belum memiliki data wajah. Silakan pindai wajah Anda sekarang untuk mengaktifkan login biometrik.
-                                </p>
-                            </template>
                         </div>
 
                         {{-- Viewport Kamera --}}
@@ -178,7 +165,7 @@
                                 <div class="w-10 h-10 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center mb-2">
                                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                                 </div>
-                                <div class="text-xs font-bold text-red-300" x-text="modalMode === 'enroll' ? 'Kendala Pendaftaran Wajah' : 'Verifikasi Tidak Cocok'"></div>
+                                <div class="text-xs font-bold text-red-300">Verifikasi Tidak Cocok</div>
                                 <div class="text-[11px] text-white/70 mt-1 max-w-xs leading-relaxed" x-text="errorMessage || statusText"></div>
                                 <button type="button" @click="retryFaceScan()" class="mt-3 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold shadow-md transition-colors cursor-pointer">
                                     Coba Pindai Lagi
@@ -199,8 +186,8 @@
                                 <template x-if="!capturedPhotoData">
                                     <div class="w-14 h-14 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-2xl mb-2 shadow-lg">✓</div>
                                 </template>
-                                <div class="font-bold text-base" x-text="modalMode === 'enroll' ? 'Wajah Berhasil Didaftarkan!' : 'Wajah Terverifikasi!'"></div>
-                                <div class="text-xs text-emerald-200 mt-1" x-text="modalMode === 'enroll' ? 'Sampel biometrik & foto profil tersimpan.' : ('Tingkat Kemiripan: ' + similarityScore + '%')"></div>
+                                <div class="font-bold text-base">Wajah Terverifikasi!</div>
+                                <div class="text-xs text-emerald-200 mt-1" x-text="'Tingkat Kemiripan: ' + similarityScore + '%'"></div>
                                 <div class="text-[11px] text-white/70 mt-1">Membuka sesi sistem laboratorium...</div>
                             </div>
                         </div>
@@ -333,14 +320,12 @@
 <script>
 function selectUserLogin() {
     const FACE_VERIFY_URL = @json(route('login.verify-face'));
-    const FACE_ENROLL_URL = @json(route('login.enroll-face'));
     const FACE_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
     return {
         selectedUserId: '',
         selectedUserName: '',
         selectedUserHasFace: false,
-        modalMode: 'verify', // 'verify' or 'enroll'
         showFaceModal: false,
         capturedPhotoData: '',
         isCameraLoading: false,
@@ -397,24 +382,20 @@ function selectUserLogin() {
             }
 
             if (!this.selectedUserHasFace) {
-                this.openModal('enroll');
                 return;
             }
 
-            this.openModal('verify');
+            this.openModal();
         },
 
-        openModal(mode = 'verify') {
-            this.modalMode = mode;
+        openModal() {
             this.showFaceModal = true;
             this.capturedPhotoData = '';
             this.isSuccess = false;
             this.isError = false;
             this.errorMessage = '';
             this.isFaceDetected = false;
-            this.statusText = mode === 'enroll'
-                ? 'Mempersiapkan kamera untuk pendaftaran wajah...'
-                : 'Mempersiapkan kamera...';
+            this.statusText = 'Mempersiapkan kamera...';
             const curSession = ++this.sessionId;
 
             this.$nextTick(() => {
@@ -571,14 +552,8 @@ function selectUserLogin() {
                                 this.statusText = 'Wajah hilang dari kamera, ulangi kedipan...';
                             } else {
                                 this.currentDescriptor = descriptor;
-                                this.statusText = this.modalMode === 'enroll'
-                                    ? 'Kedipan valid, menyimpan sampel biometrik...'
-                                    : 'Kedipan valid, memverifikasi wajah...';
-                                if (this.modalMode === 'enroll') {
-                                    await this.enrollWithServer(descriptor, curSession);
-                                } else {
-                                    await this.verifyWithServer(descriptor, curSession);
-                                }
+                                this.statusText = 'Kedipan valid, memverifikasi wajah...';
+                                await this.verifyWithServer(descriptor, curSession);
                                 return;
                             }
                         }
@@ -603,15 +578,9 @@ function selectUserLogin() {
                 || await window.FaceAutoCapture.extractDescriptor(this.getVideo());
             if (!descriptor) return;
             this.isProcessing = true;
-            this.statusText = this.modalMode === 'enroll'
-                ? 'Menyimpan sampel wajah & foto profil...'
-                : 'Memverifikasi wajah Anda...';
+            this.statusText = 'Memverifikasi wajah Anda...';
             try {
-                if (this.modalMode === 'enroll') {
-                    await this.enrollWithServer(descriptor, this.sessionId);
-                } else {
-                    await this.verifyWithServer(descriptor, this.sessionId);
-                }
+                await this.verifyWithServer(descriptor, this.sessionId);
             } finally {
                 this.isProcessing = false;
             }
@@ -683,75 +652,6 @@ function selectUserLogin() {
                 console.error(err);
                 this.isError = true;
                 this.errorMessage = 'Terjadi kendala saat verifikasi ke server.';
-                this.statusText = this.errorMessage;
-            }
-        },
-
-        async enrollWithServer(descriptor, curSession) {
-            if (curSession !== this.sessionId || !this.showFaceModal) return;
-
-            // Capture snapshot frame from video for profile photo
-            let photoData = null;
-            const video = this.getVideo();
-            if (video && video.readyState === 4) {
-                try {
-                    const snapCanvas = document.createElement('canvas');
-                    snapCanvas.width = video.videoWidth || 640;
-                    snapCanvas.height = video.videoHeight || 480;
-                    const snapCtx = snapCanvas.getContext('2d');
-                    snapCtx.translate(snapCanvas.width, 0);
-                    snapCtx.scale(-1, 1);
-                    snapCtx.drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
-                    photoData = snapCanvas.toDataURL('image/jpeg', 0.85);
-                    this.capturedPhotoData = photoData;
-                } catch (e) {
-                    console.warn('Enroll frame snapshot error:', e);
-                }
-            }
-
-            try {
-                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-                    || document.querySelector('input[name="_token"]')?.value;
-
-                const response = await fetch(FACE_ENROLL_URL, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken,
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        user_id: this.selectedUserId,
-                        embedding: descriptor,
-                        liveness_passed: true,
-                        photo_data: photoData
-                    })
-                });
-
-                const data = await response.json();
-                if (curSession !== this.sessionId || !this.showFaceModal) return;
-
-                if (response.ok && data.success) {
-                    this.isSuccess = true;
-                    this.statusText = '✓ Wajah berhasil didaftarkan! Mengarahkan ke Dashboard...';
-
-                    setTimeout(() => {
-                        if (curSession === this.sessionId && this.showFaceModal) {
-                            this.stopCamera();
-                            this.showFaceModal = false;
-                            window.location.href = data.redirect || "{{ route('dashboard') }}";
-                        }
-                    }, 1200);
-                } else {
-                    this.isError = true;
-                    this.errorMessage = data.message || 'Gagal menyimpan sampel wajah.';
-                    this.statusText = this.errorMessage;
-                }
-            } catch (err) {
-                if (curSession !== this.sessionId) return;
-                console.error(err);
-                this.isError = true;
-                this.errorMessage = 'Terjadi kendala saat menghubungi server pendaftaran wajah.';
                 this.statusText = this.errorMessage;
             }
         },

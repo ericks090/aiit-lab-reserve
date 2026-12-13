@@ -6,82 +6,12 @@ use App\Services\AuditLogService;
 use App\Services\FaceRecognitionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 
 class FaceRecognitionController extends Controller
 {
     public function __construct(
         protected readonly FaceRecognitionService $faceService
     ) {
-    }
-
-    /**
-     * Show the Face Registration / Profile Face Settings view.
-     */
-    public function showRegistration(): View
-    {
-        $user = auth()->user();
-
-        return view('profile.face-registration', [
-            'user'              => $user,
-            'hasFaceRegistered' => $user->hasFaceRegistered(),
-            'faceDimensions'    => $user->hasFaceRegistered() ? count((array) $user->face_embedding) : 0,
-        ]);
-    }
-
-    /**
-     * Save the user's face embedding vector from webcam registration.
-     */
-    public function registerFace(Request $request): JsonResponse
-    {
-        $request->validate([
-            'embedding'   => ['required', 'array'],
-            'embedding.*' => ['numeric'],
-        ], [
-            'embedding.required' => 'Data vektor wajah tidak boleh kosong.',
-            'embedding.array'    => 'Data vektor wajah harus berupa array angka float.',
-        ]);
-
-        $user = $request->user();
-        $embedding = $request->input('embedding');
-
-        if (! $request->boolean('liveness_passed')) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Verifikasi keaktifan (kedipan mata) wajib dilakukan sebelum mendaftarkan wajah.',
-            ], 422);
-        }
-        if (count($embedding) < 64) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Vektor wajah tidak lengkap (minimal 64 dimensi). Pastikan wajah terlihat jelas dan tegak ke kamera.',
-            ], 422);
-        }
-
-        $this->faceService->registerFace($user, $embedding);
-
-        if ($request->filled('photo_data')) {
-            $this->faceService->saveProfilePhoto($user, $request->input('photo_data'));
-        }
-
-        session()->flash('success', 'Wajah Berhasil Didaftarkan!');
-
-        AuditLogService::record(
-            'user.face_registered',
-            $user,
-            [],
-            [
-                'action'     => 'Pendaftaran/pembaruan sampel wajah pengguna',
-                'dimensions' => count($embedding),
-                'liveness_verified' => true,
-            ]
-        );
-
-        return response()->json([
-            'success'  => true,
-            'message'  => 'Wajah Berhasil Didaftarkan!',
-            'redirect' => route('dashboard'),
-        ]);
     }
 
     /**
@@ -132,7 +62,7 @@ class FaceRecognitionController extends Controller
             return response()->json([
                 'success'  => false,
                 'verified' => false,
-                'message'  => 'Anda belum mendaftarkan sampel wajah. Silakan daftarkan wajah terlebih dahulu di menu Profil.',
+                'message'  => 'Akun Anda belum memiliki data wajah terdaftar. Silakan hubungi admin lab atau daftar akun baru melalui halaman registrasi.',
             ], 422);
         }
 
